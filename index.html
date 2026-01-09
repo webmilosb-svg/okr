@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Praćenje rezultata - Stakleno bure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000104 0%, #1a1a1c 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #FFC609;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5), 0 0 20px rgba(255, 198, 9, 0.3);
+            font-size: 2.5em;
+        }
+
+        .view-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .view-toggle button {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: 2px solid #FFC609;
+            border-radius: 25px;
+            cursor: pointer;
+            background: transparent;
+            color: #FFC609;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .view-toggle button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 198, 9, 0.4);
+            background: rgba(255, 198, 9, 0.1);
+        }
+
+        .view-toggle button.active {
+            background: #FFC609;
+            color: #000104;
+        }
+
+        .main-view, .individual-view {
+            display: none;
+        }
+
+        .main-view.active, .individual-view.active {
+            display: block;
+        }
+
+        /* Glavni prikaz */
+        .main-container {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .input-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 198, 9, 0.2);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 350px;
+            width: 100%;
+        }
+
+        .input-section h2 {
+            color: #FFC609;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #FFC609;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid rgba(255, 198, 9, 0.3);
+            background: rgba(0, 1, 4, 0.6);
+            color: #FFC609;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #FFC609;
+            box-shadow: 0 0 15px rgba(255, 198, 9, 0.3);
+        }
+
+        .password-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .password-group input {
+            flex: 1;
+        }
+
+        .lock-icon {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 12px;
+            background: rgba(255, 198, 9, 0.2);
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .lock-icon:hover {
+            background: rgba(255, 198, 9, 0.4);
+        }
+
+        .lock-icon.unlocked {
+            color: #4ade80;
+        }
+
+        .lock-icon.locked {
+            color: #ef4444;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #FFC609;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-pour {
+            background: #FFC609;
+            color: #000104;
+        }
+
+        .btn-pour:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 198, 9, 0.5);
+        }
+
+        .btn-reset {
+            background: transparent;
+            color: #FFC609;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 198, 9, 0.1);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Stakleno bure */
+        .jar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 198, 9, 0.2);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .jar-container h2 {
+            color: #FFC609;
+        }
+
+        .jar-wrapper {
+            position: relative;
+            width: 200px;
+            height: 350px;
+            margin: 20px 0;
+        }
+
+        .jar {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 180px;
+            height: 300px;
+            background: linear-gradient(to bottom, 
+                rgba(255, 255, 255, 0.1) 0%, 
+                rgba(255, 198, 9, 0.05) 50%, 
+                rgba(255, 255, 255, 0.1) 100%);
+            border: 3px solid rgba(255, 198, 9, 0.4);
+            border-radius: 10px 10px 20px 20px;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 30px rgba(255, 198, 9, 0.1),
+                0 5px 30px rgba(0,0,0,0.5),
+                0 0 50px rgba(255, 198, 9, 0.2);
+        }
+
+        .jar::before {
+            content: '';
+            position: absolute;
+            top: 5%;
+            left: 10%;
+            width: 30%;
+            height: 40%;
+            background: linear-gradient(135deg, 
+                rgba(255, 198, 9, 0.3) 0%, 
+                rgba(255, 198, 9, 0) 100%);
+            border-radius: 50%;
+            filter: blur(20px);
+        }
+
+        .water {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, 
+                rgba(255, 198, 9, 0.7) 0%, 
+                rgba(255, 198, 9, 0.5) 50%,
+                rgba(255, 198, 9, 0.6) 100%);
+            transition: height 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(255, 198, 9, 0.5);
+        }
+
+        .water::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, 
+                rgba(255, 255, 255, 0.4) 0%, 
+                transparent 60%);
+            animation: shimmer 4s infinite linear;
+        }
+
+        .water::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.05) 10px,
+                rgba(255, 255, 255, 0.05) 20px
+            );
+            animation: flow 3s infinite linear;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(50%, 50%) rotate(360deg); }
+        }
+
+        @keyframes flow {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(20px); }
+        }
+
+        .water-surface {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, 
+                rgba(255, 255, 255, 0.6) 0%,
+                rgba(255, 198, 9, 0.8) 50%,
+                rgba(255, 255, 255, 0.6) 100%);
+            animation: wave 2.5s infinite ease-in-out;
+            box-shadow: 0 0 10px rgba(255, 198, 9, 0.8);
+        }
+
+        @keyframes wave {
+            0%, 100% { 
+                transform: translateY(0) scaleX(1); 
+                opacity: 0.8;
+            }
+            50% { 
+                transform: translateY(-3px) scaleX(1.02); 
+                opacity: 1;
+            }
+        }
+
+        .goal-marker {
+            position: absolute;
+            width: 100%;
+            border-top: 3px dashed rgba(255, 198, 9, 0.7);
+            left: 0;
+            z-index: 10;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .goal-label {
+            position: absolute;
+            right: -80px;
+            top: -12px;
+            background: #FFC609;
+            color: #000104;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(255, 198, 9, 0.5);
+        }
+
+        .stats {
+            text-align: center;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .stat-item {
+            margin: 10px 0;
+            font-size: 18px;
+            color: #FFC609;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #FFC609;
+            font-size: 24px;
+            text-shadow: 0 0 10px rgba(255, 198, 9, 0.5);
+        }
+
+        .percentage {
+            font-size: 32px;
+            font-weight: bold;
+            color: #FFC609;
+            margin: 10px 0;
+            text-shadow: 0 0 20px rgba(255, 198, 9, 0.6);
+        }
+
+        /* Animacija sipanja iz male posude */
+        .small-jar {
+            position: absolute;
+            top: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(to bottom, 
+                rgba(255, 255, 255, 0.1) 0%, 
+                rgba(255, 198, 9, 0.1) 100%);
+            border: 2px solid rgba(255, 198, 9, 0.5);
+            border-radius: 5px 5px 10px 10px;
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 0 20px rgba(255, 198, 9, 0.3);
+        }
+
+        .small-jar.pouring {
+            opacity: 1;
+            transform: translateX(-20%) rotate(-60deg);
+            transform-origin: bottom right;
+        }
+
+        .pour-stream {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 0;
+            background: linear-gradient(to bottom, 
+                rgba(255, 198, 9, 0.8), 
+                rgba(255, 198, 9, 0.95));
+            opacity: 0;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(255, 198, 9, 0.8);
+        }
+
+        .pour-stream.active {
+            opacity: 1;
+            animation: pourStream 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes pourStream {
+            0% { 
+                height: 0; 
+                opacity: 0;
+            }
+            20% { 
+                opacity: 1;
+            }
+            50% { 
+                height: 100px; 
+            }
+            100% { 
+                height: 100px; 
+                opacity: 0; 
+            }
+        }
+
+        /* Pojedinačni prikaz */
+        .individual-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .individual-jar {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 198, 9, 0.2);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .individual-jar:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(255, 198, 9, 0.3);
+        }
+
+        .individual-jar h3 {
+            color: #FFC609;
+            margin-bottom: 15px;
+            font-size: 20px;
+            text-shadow: 0 0 10px rgba(255, 198, 9, 0.3);
+        }
+
+        .individual-jar .jar-wrapper {
+            width: 150px;
+            height: 280px;
+            margin: 15px auto;
+        }
+
+        .individual-jar .jar {
+            width: 140px;
+            height: 240px;
+        }
+
+        .individual-jar .stats {
+            font-size: 14px;
+        }
+
+        .individual-jar .percentage {
+            font-size: 24px;
+        }
+
+        /* Modal za password */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 1, 4, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: rgba(0, 1, 4, 0.95);
+            border: 2px solid #FFC609;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 50px rgba(255, 198, 9, 0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal-content h2 {
+            color: #FFC609;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚗️ Praćenje rezultata - Stakleno bure</h1>
+
+        <div class="view-toggle">
+            <button id="mainViewBtn" class="active">Glavni prikaz</button>
+            <button id="individualViewBtn">Pojedinačni prikazi</button>
+        </div>
+
+        <!-- GLAVNI PRIKAZ -->
+        <div class="main-view active">
+            <div class="main-container">
+                <div class="input-section">
+                    <h2>Unos rezultata</h2>
+                    
+                    <div class="input-group">
+                        <label for="goal">Cilj (komada):</label>
+                        <div class="password-group">
+                            <input type="number" id="goal" value="2000" min="100" max="10000" disabled>
+                            <span class="lock-icon locked" id="lockIcon" onclick="toggleLock()">🔒</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="admin">Izaberi zaposlenog:</label>
+                        <select id="admin">
+                            <option value="0">Zaposleni 1</option>
+                            <option value="1">Zaposleni 2</option>
+                            <option value="2">Zaposleni 3</option>
+                            <option value="3">Zaposleni 4</option>
+                            <option value="4">Zaposleni 5</option>
+                            <option value="5">Zaposleni 6</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="amount">Količina (komada):</label>
+                        <input type="number" id="amount" value="100" min="1" max="2000" placeholder="npr. 100 komada">
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-pour" onclick="pourWater()">Natoči rezultate</button>
+                        <button class="btn-reset" onclick="resetAll()">Reset</button>
+                    </div>
+                </div>
+
+                <div class="jar-container">
+                    <h2>Zajednički rezultat</h2>
+                    <div class="jar-wrapper">
+                        <div class="small-jar" id="smallJar"></div>
+                        <div class="pour-stream" id="pourStream"></div>
+                        <div class="jar">
+                            <div class="water" id="mainWater">
+                                <div class="water-surface"></div>
+                            </div>
+                        </div>
+                        <div class="goal-marker" id="goalMarker">
+                            <span class="goal-label">Cilj</span>
+                        </div>
+                    </div>
+                    <div class="stats">
+                        <div class="percentage" id="mainPercentage">0%</div>
+                        <div class="stat-item">
+                            Trenutno: <span class="stat-value" id="currentAmount">0 kom</span>
+                        </div>
+                        <div class="stat-item">
+                            Cilj: <span class="stat-value" id="goalAmount">2000 kom</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- POJEDINAČNI PRIKAZI -->
+        <div class="individual-view">
+            <div class="individual-grid" id="individualGrid"></div>
+        </div>
+    </div>
+
+    <!-- Modal za password -->
+    <div class="modal" id="passwordModal">
+        <div class="modal-content">
+            <h2>Unesite lozinku</h2>
+            <input type="password" id="passwordInput" placeholder="Lozinka">
+            <div class="modal-buttons">
+                <button class="btn-pour" onclick="checkPassword()">Potvrdi</button>
+                <button class="btn-reset" onclick="closeModal()">Otkaži</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const admins = [
+            { name: 'Zaposleni 1', amount: 0 },
+            { name: 'Zaposleni 2', amount: 0 },
+            { name: 'Zaposleni 3', amount: 0 },
+            { name: 'Zaposleni 4', amount: 0 },
+            { name: 'Zaposleni 5', amount: 0 },
+            { name: 'Zaposleni 6', amount: 0 }
+        ];
+
+        let currentGoal = 2000;
+        let totalAmount = 0;
+        let isUnlocked = false;
+        const PASSWORD = 'admin123'; // Promenite ovu lozinku!
+
+        function toggleLock() {
+            if (isUnlocked) {
+                isUnlocked = false;
+                document.getElementById('goal').disabled = true;
+                document.getElementById('lockIcon').textContent = '🔒';
+                document.getElementById('lockIcon').classList.remove('unlocked');
+                document.getElementById('lockIcon').classList.add('locked');
+            } else {
+                document.getElementById('passwordModal').classList.add('show');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('passwordModal').classList.remove('show');
+            document.getElementById('passwordInput').value = '';
+        }
+
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            if (input === PASSWORD) {
+                isUnlocked = true;
+                document.getElementById('goal').disabled = false;
+                document.getElementById('lockIcon').textContent = '🔓';
+                document.getElementById('lockIcon').classList.remove('locked');
+                document.getElementById('lockIcon').classList.add('unlocked');
+                closeModal();
+                document.getElementById('goal').focus();
+            } else {
+                alert('Pogrešna lozinka!');
+                document.getElementById('passwordInput').value = '';
+            }
+        }
+
+        // Enter key za password
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkPassword();
+            }
+        });
+
+        function updateGoalMarker() {
+            const goal = parseInt(document.getElementById('goal').value);
+            currentGoal = goal;
+            document.getElementById('goalAmount').textContent = goal + ' kom';
+            
+            const percentage = 100 - (goal / 2000 * 100);
+            document.getElementById('goalMarker').style.bottom = percentage + '%';
+            
+            updateDisplay();
+        }
+
+        function pourWater() {
+            const amount = parseInt(document.getElementById('amount').value);
+            const adminIndex = parseInt(document.getElementById('admin').value);
+            
+            if (amount <= 0 || amount > 2000) {
+                alert('Unesite količinu između 1 i 2000 komada');
+                return;
+            }
+
+            // Animacija sipanja
+            const smallJar = document.getElementById('smallJar');
+            const pourStream = document.getElementById('pourStream');
+            
+            smallJar.classList.add('pouring');
+            pourStream.classList.add('active');
+
+            setTimeout(() => {
+                admins[adminIndex].amount += amount;
+                totalAmount += amount;
+                updateDisplay();
+                updateIndividualView();
+                
+                smallJar.classList.remove('pouring');
+                pourStream.classList.remove('active');
+            }, 1500);
+        }
+
+        function updateDisplay() {
+            const maxCapacity = 2000;
+            const percentage = Math.min((totalAmount / maxCapacity) * 100, 100);
+            
+            document.getElementById('mainWater').style.height = percentage + '%';
+            document.getElementById('currentAmount').textContent = totalAmount + ' kom';
+            
+            const goalPercentage = Math.min((totalAmount / currentGoal) * 100, 100);
+            document.getElementById('mainPercentage').textContent = Math.round(goalPercentage) + '%';
+        }
+
+        function updateIndividualView() {
+            const grid = document.getElementById('individualGrid');
+            grid.innerHTML = '';
+
+            admins.forEach((admin, index) => {
+                const percentage = Math.min((admin.amount / 2000) * 100, 100);
+                const goalPercentage = Math.min((admin.amount / currentGoal) * 100, 100);
+                
+                const goalMarkerPosition = 100 - (currentGoal / 2000 * 100);
+
+                const jarHTML = `
+                    <div class="individual-jar">
+                        <h3>${admin.name}</h3>
+                        <div class="jar-wrapper">
+                            <div class="jar">
+                                <div class="water" style="height: ${percentage}%;">
+                                    <div class="water-surface"></div>
+                                </div>
+                            </div>
+                            <div class="goal-marker" style="bottom: ${goalMarkerPosition}%;">
+                                <span class="goal-label">Cilj</span>
+                            </div>
+                        </div>
+                        <div class="stats">
+                            <div class="percentage">${Math.round(goalPercentage)}%</div>
+                            <div class="stat-item">
+                                <span class="stat-value">${admin.amount} kom</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                grid.innerHTML += jarHTML;
+            });
+        }
+
+        function resetAll() {
+            if (confirm('Da li ste sigurni da želite da resetujete sve rezultate?')) {
+                admins.forEach(admin => admin.amount = 0);
+                totalAmount = 0;
+                updateDisplay();
+                updateIndividualView();
+            }
+        }
+
+        // Prebacivanje između prikaza
+        document.getElementById('mainViewBtn').addEventListener('click', function() {
+            document.querySelector('.main-view').classList.add('active');
+            document.querySelector('.individual-view').classList.remove('active');
+            this.classList.add('active');
+            document.getElementById('individualViewBtn').classList.remove('active');
+        });
+
+        document.getElementById('individualViewBtn').addEventListener('click', function() {
+            document.querySelector('.main-view').classList.remove('active');
+            document.querySelector('.individual-view').classList.add('active');
+            this.classList.add('active');
+            document.getElementById('mainViewBtn').classList.remove('active');
+            updateIndividualView();
+        });
+
+        // Ažuriranje cilja
+        document.getElementById('goal').addEventListener('change', updateGoalMarker);
+
+        // Inicijalizacija
+        updateGoalMarker();
+        updateIndividualView();
+    </script>
+</body>
+</html>
